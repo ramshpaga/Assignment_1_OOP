@@ -6,9 +6,7 @@ public class Student {
         bagSize = size;
     }
 
-    public String getName() {
-        return name;
-    }
+    public String getName() { return name; }
 
     public int getBagSize() {
         return bagSize;
