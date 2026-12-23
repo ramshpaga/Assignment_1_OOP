@@ -68,7 +68,8 @@ public class LockerRoom {
         }
 
         best.put(student);
-        System.out.println(student.getName() + " -> locker " + best.getNumber() + " (" + best.getSize() + " l)");
+        System.out.println(student.getName() + " -> locker "
+                + best.getNumber() + " (" + best.getSize() + " l)");
     }
 
     public void take(String name) {
@@ -89,6 +90,10 @@ public class LockerRoom {
 
     public int getCount() {
         return count;
+    }
+
+    public int getCapacity() {
+        return lockers.length;
     }
 
     public Locker getLocker(int index) {

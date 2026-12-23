@@ -1,57 +1,75 @@
 import java.util.Scanner;
 
 public class Main {
-    public static void Task1() {
-        Scanner sc = new Scanner(System.in);
+    public static void main(String[] args) {
+        try (Scanner sc = new Scanner(System.in)) {
+            LockerRoom room = readLockerRoom(sc);
+            if (room == null) {
+                return;
+            }
 
-        int lockerAmount = -1;
-        while (lockerAmount < 1 && sc.hasNext()) {
-            if (sc.hasNextInt()) {
-                int value = sc.nextInt();
-                if (value < 1) {
-                    System.out.println("Error: locker count must be at least 1");
-                } else {
-                    lockerAmount = value;
+            while (sc.hasNextLine()) {
+                String line = sc.nextLine().trim();
+                if (line.isEmpty()) {
+                    continue;
                 }
-            } else {
-                sc.next();
-                System.out.println("Error: locker count must be a whole number");
-            }
-        }
 
-        if (lockerAmount < 1) {
-            return;
-        }
+                String[] words = line.split("\\s+");
+                String command = words[0];
 
-        Locker[] lockers = new Locker[lockerAmount];
-        int count = 0;
-
-        for (int i = 0; i < lockerAmount; i++) {
-            if (!sc.hasNext()) {
-                break;
+                if (command.equals("put")) {
+                    if (words.length != 3) {
+                        System.out.println("Error: usage: put <name> <bagSize>");
+                        continue;
+                    }
+                    try {
+                        int bagSize = Integer.parseInt(words[2]);
+                        Student student = new Student(words[1], bagSize);
+                        room.put(student);
+                    } catch (NumberFormatException e) {
+                        System.out.println("Error: bag size must be a whole number");
+                    } catch (IllegalArgumentException e) {
+                        System.out.println("Error: " + e.getMessage());
+                    }
+                } else if (command.equals("take")) {
+                    if (words.length != 2) {
+                        System.out.println("Error: usage: take <name>");
+                        continue;
+                    }
+                    room.take(words[1]);
+                } else if (command.equals("where")) {
+                    if (words.length != 2) {
+                        System.out.println("Error: usage: where <name>");
+                        continue;
+                    }
+                    Locker found = room.findLocker(words[1]);
+                    if (found == null) {
+                        System.out.println("Error: " + words[1] + " has no locker");
+                    } else {
+                        System.out.println(words[1] + ": locker " + found.getNumber());
+                    }
+                } else if (command.equals("status")) {
+                    if (words.length != 1) {
+                        System.out.println("Error: usage: status");
+                        continue;
+                    }
+                    printStatus(room);
+                } else if (command.equals("report")) {
+                    if (words.length != 1) {
+                        System.out.println("Error: usage: report");
+                        continue;
+                    }
+                    printReport(room);
+                } else if (command.equals("exit") || command.equals("quit")) {
+                    return;
+                } else {
+                    System.out.println("Error: unknown command: " + command);
+                }
             }
-            if (!sc.hasNextInt()) {
-                sc.next();
-                System.out.println("Error: locker size must be a whole number");
-                continue;
-            }
-            int size = sc.nextInt();
-            try {
-                lockers[count] = new Locker(count + 1, size);
-                count++;
-            } catch (IllegalArgumentException e) {
-                System.out.println("Error: " + e.getMessage());
-            }
-        }
-
-        for (int i = 0; i < count; i++) {
-            System.out.println("Locker " + lockers[i].getNumber() + " (" + lockers[i].getSize() + " l): free");
         }
     }
 
-    public static void Task2() {
-        Scanner sc = new Scanner(System.in);
-
+    private static LockerRoom readLockerRoom(Scanner sc) {
         int lockerAmount = -1;
         while (lockerAmount < 1 && sc.hasNextLine()) {
             String line = sc.nextLine().trim();
@@ -71,7 +89,7 @@ public class Main {
         }
 
         if (lockerAmount < 1) {
-            return;
+            return null;
         }
 
         LockerRoom room = new LockerRoom(lockerAmount);
@@ -97,65 +115,59 @@ public class Main {
                 }
             }
         }
+        return room;
+    }
 
-        while (sc.hasNextLine()) {
-            String line = sc.nextLine().trim();
-            if (line.isEmpty()) {
-                continue;
-            }
+    private static String formatLocker(Locker locker, boolean showEmpty) {
+        String base = "Locker " + locker.getNumber() + " (" + locker.getSize() + " l): ";
+        if (locker.isFree()) {
+            return base + "free";
+        }
+        Student owner = locker.getOwner();
+        String occupied = base + owner.getName() + ", bag " + owner.getBagSize() + " l";
+        if (showEmpty) {
+            return occupied + ", empty " + locker.getEmptySpace() + " l";
+        }
+        return occupied;
+    }
 
-            String[] words = line.split("\\s+");
-            String command = words[0];
-
-            if (command.equals("put")) {
-                if (words.length != 3) {
-                    System.out.println("Error: usage: put <name> <bagSize>");
-                    continue;
-                }
-                try {
-                    int bagSize = Integer.parseInt(words[2]);
-                    Student student = new Student(words[1], bagSize);
-                    room.put(student);
-                } catch (NumberFormatException e) {
-                    System.out.println("Error: bag size must be a whole number");
-                } catch (IllegalArgumentException e) {
-                    System.out.println("Error: " + e.getMessage());
-                }
-            } else if (command.equals("take")) {
-                if (words.length != 2) {
-                    System.out.println("Error: usage: take <name>");
-                    continue;
-                }
-                room.take(words[1]);
-            } else if (command.equals("status")) {
-                if (words.length != 1) {
-                    System.out.println("Error: usage: status");
-                    continue;
-                }
-                if (room.getCount() == 0) {
-                    System.out.println("No lockers in the room");
-                } else {
-                    for (int i = 0; i < room.getCount(); i++) {
-                        Locker locker = room.getLocker(i);
-                        if (locker.isFree()) {
-                            System.out.println("Locker " + locker.getNumber() + " (" + locker.getSize() + " l): free");
-                        } else {
-                            Student owner = locker.getOwner();
-                            System.out.println("Locker " + locker.getNumber() + " (" + locker.getSize() + " l): "
-                                    + owner.getName() + ", bag " + owner.getBagSize() + " l");
-                        }
-                    }
-                }
-            } else if (command.equals("exit") || command.equals("quit")) {
-                return;
-            } else {
-                System.out.println("Error: unknown command: " + command);
-            }
+    private static void printStatus(LockerRoom room) {
+        if (room.getCount() == 0) {
+            System.out.println("No lockers in the room");
+            return;
+        }
+        for (int i = 0; i < room.getCount(); i++) {
+            System.out.println(formatLocker(room.getLocker(i), false));
         }
     }
 
-    public static void main(String[] args) {
-        Task1();
-        Task2();
+    private static void printReport(LockerRoom room) {
+        if (room.getCount() == 0) {
+            System.out.println("No lockers in the room");
+        }
+
+        int occupiedCount = 0;
+        int freeVolume = 0;
+        int occupiedVolume = 0;
+        int totalBags = 0;
+        int totalEmpty = 0;
+
+        for (int i = 0; i < room.getCount(); i++) {
+            Locker locker = room.getLocker(i);
+            System.out.println(formatLocker(locker, true));
+            if (locker.isFree()) {
+                freeVolume += locker.getSize();
+            } else {
+                occupiedCount++;
+                occupiedVolume += locker.getSize();
+                totalBags += locker.getOwner().getBagSize();
+                totalEmpty += locker.getEmptySpace();
+            }
+        }
+
+        System.out.println("Occupied lockers: " + occupiedCount + " of " + room.getCount());
+        System.out.println("Free volume: " + freeVolume + " l");
+        System.out.println("Occupied volume: " + occupiedVolume
+                + " l (bags " + totalBags + " l, empty " + totalEmpty + " l)");
     }
 }
